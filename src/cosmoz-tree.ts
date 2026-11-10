@@ -9,6 +9,12 @@ export interface Options {
 	searchProperty?: string;
 	pathLocatorSeparator?: string;
 	pathStringSeparator?: string;
+	/**
+	 * A sparse tree answers only full-chain matches. A path with an unknown
+	 * segment answers with `undefined`, also for path strings. Loose mode
+	 * keeps the nearest-match behavior for dense trees.
+	 */
+	exactPathLookup?: boolean;
 }
 
 export interface Node {
@@ -53,6 +59,8 @@ export class Tree {
 
 	searchProperty: string;
 
+	exactPathLookup: boolean;
+
 	pathLocatorSeparator: string;
 
 	pathStringSeparator: string;
@@ -76,6 +84,7 @@ export class Tree {
 		this.pathStringSeparator = options.pathStringSeparator || '/';
 		this.childProperty = options.childProperty || 'children';
 		this.searchProperty = options.searchProperty || 'name';
+		this.exactPathLookup = options.exactPathLookup ?? false;
 	}
 
 	/**
@@ -307,6 +316,12 @@ export class Tree {
 			.filter((item) => {
 				return item && item.length > 0;
 			})
+			.filter(
+				(item) =>
+					!this.exactPathLookup ||
+					(item.every((node) => node != null) &&
+						item.at(-1)?.pathLocator === pathLocator),
+			)
 			.sort(_sortPathNodes)[0];
 	}
 
@@ -318,7 +333,7 @@ export class Tree {
 		const path = pathLocator.split(pathLocatorSeparator),
 			nodes = this._pathToNodes(path, nodeObj, pathLocatorSeparator);
 
-		// Filter out undefined items of the start
+		// Filter out undefined items of the start: ancestors above the tree's roots.
 		while (nodes.length > 0 && nodes[0] === undefined) {
 			nodes.shift();
 		}
