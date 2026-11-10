@@ -316,12 +316,13 @@ export class Tree {
 			.filter((item) => {
 				return item && item.length > 0;
 			})
-			.filter((item) => {
-			// A sparse tree only answers full chains: a hole anywhere
-			// disqualifies the candidate.
-			return !this.exactPathLookup || item.every((node) => node != null);
-		})
-		.sort(_sortPathNodes)[0];
+			.filter(
+				(item) =>
+					!this.exactPathLookup ||
+					(item.every((node) => node != null) &&
+						item.at(-1)?.pathLocator === pathLocator),
+			)
+			.sort(_sortPathNodes)[0];
 	}
 
 	private _getPathNodes(
@@ -332,12 +333,9 @@ export class Tree {
 		const path = pathLocator.split(pathLocatorSeparator),
 			nodes = this._pathToNodes(path, nodeObj, pathLocatorSeparator);
 
-		// Filter out undefined items of the start. Exact lookups keep holes
-		// so the selection can reject a partial chain.
-		if (!this.exactPathLookup) {
-			while (nodes.length > 0 && nodes[0] === undefined) {
-				nodes.shift();
-			}
+		// Filter out undefined items of the start: ancestors above the tree's roots.
+		while (nodes.length > 0 && nodes[0] === undefined) {
+			nodes.shift();
 		}
 
 		return nodes;
@@ -378,11 +376,6 @@ export class Tree {
 		const pathNodes = this.getPathNodes(pathLocator, pathLocatorSeparator);
 
 		if (!Array.isArray(pathNodes)) {
-			return;
-		}
-
-		// A sparse tree gives no path string with an unknown ancestor today.
-		if (this.exactPathLookup && pathNodes.some((node) => node == null)) {
 			return;
 		}
 

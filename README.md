@@ -76,14 +76,18 @@ The `exactPathLookup` option makes the tree safe for sparse data, where only a
 part of the organization is kept in memory:
 
 ```ts
-const tree = new Tree(data, { exactPathLookup: true, pathStringSeparator: ' / ' });
+const tree = new Tree(data, {
+	exactPathLookup: true,
+	pathStringSeparator: ' / ',
+});
 ```
 
-In this mode a path answers only when every segment of it is present:
-`getPathNodes`, `getNodeByPathLocator` and `getPathString` answer `undefined`
-when a segment is unknown, instead of the loose nearest-match behavior
-(skip unknown ancestors, keep the deepest match). A path string never skips an
-unknown ancestor silently.
+In this mode a path answers only when every segment of it below the tree's
+roots is present and the last node is the one asked for: `getPathNodes`,
+`getNodeByPathLocator` and `getPathString` answer `undefined` when a segment is
+unknown, instead of the loose nearest-match behavior (skip unknown ancestors,
+keep the deepest match). The ancestors above the roots are not required, so a
+tree can start at the topmost nodes a user can see.
 
 In-place updates are safe: completing a node's `children` on a held node object
 is visible to all reads without a rebuild. Replacing a stored node object is

@@ -77,6 +77,53 @@ suite('exact path lookups', () => {
 		});
 	});
 
+	suite('a tree rooted below the global root', () => {
+		const below = new Tree(
+			{
+				'1.5': {
+					id: 'id-1.5',
+					pathLocator: '1.5',
+					name: 'Five',
+					children: {
+						'1.5.3': { id: 'id-1.5.3', pathLocator: '1.5.3', name: 'Three' },
+					},
+				},
+			},
+			{ exactPathLookup: true, pathStringSeparator: ' / ' },
+		);
+
+		test('the ancestors above its roots are not holes', () => {
+			assert.deepEqual(
+				below.getPathNodes('1.5.3')?.map((node) => node?.name),
+				['Five', 'Three'],
+			);
+			assert.equal(below.getNodeByPathLocator('1.5.3')?.name, 'Three');
+			assert.equal(below.getPathString('1.5.3'), 'Five / Three');
+		});
+
+		test('an unloaded child of a root answers with no result', () => {
+			assert.isUndefined(below.getNodeByPathLocator('1.5.4'));
+		});
+	});
+
+	test('a bare key matching another path answers with no result', () => {
+		const bare = new Tree(
+			{
+				'1': {
+					id: 'id-1',
+					pathLocator: '1',
+					name: 'Root',
+					children: {
+						'2': { id: 'id-1.2', pathLocator: '1.2', name: 'Two' },
+					},
+				},
+			} as TreeData,
+			{ exactPathLookup: true },
+		);
+		assert.isUndefined(bare.getPathNodes('0.1.2'));
+		assert.equal(bare.getNodeByPathLocator('1.2')?.name, 'Two');
+	});
+
 	suite('getNodeByPathLocator', () => {
 		test('an unloaded deeper path returns no node, in exact mode', () => {
 			assert.isUndefined(tree.getNodeByPathLocator('1.2.9'));
